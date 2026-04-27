@@ -1,1 +1,170 @@
-In this world full of changes.txt
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <map>
+#include <set>
+using namespace std;
+
+struct Seat {
+    int table;
+    string reg;
+    string dept;
+};
+
+// Department detection
+string getDept(string reg) {
+    string code = reg.substr(6,3);
+
+    if(code=="103") return "CIVIL";
+    if(code=="104") return "CSE";
+    if(code=="105") return "EEE";
+    if(code=="106") return "ECE";
+    if(code=="114") return "MECH";
+    if(code=="148") return "AM";
+    if(code=="243") return "AD";
+    if(code=="244") return "CSBS";
+    if(code=="205") return "IT";
+
+    return "UNKNOWN";
+}
+
+// Validation
+bool validReg(string reg) {
+    if(reg.length()!=12) return false;
+    for(char c:reg) if(!isdigit(c)) return false;
+    return true;
+}
+
+// HTML Output
+void printHallHTML(vector<Seat> &hallSeats, int hallNo, ofstream &html) {
+
+    string hallName;
+    cout << "Enter name for Hall " << hallNo << ": ";
+    cin.ignore();
+    getline(cin, hallName);
+
+    html << "<h2>Exam Seating Arrangement</h2>";
+    html << "<p><b>Hall No:</b> " << hallNo << "<br>";
+    html << "<b>Hall Name:</b> " << hallName << "<br>";
+    html << "<b>Total Students:</b> " << hallSeats.size() << "</p>";
+
+    html << "<table border='1' cellspacing='0' cellpadding='12'>";
+
+    int cols = 5;
+
+    for(int i = 0; i < hallSeats.size(); i += cols) {
+
+        html << "<tr>";
+        for(int j=0; j<cols; j++) {
+            if(i+j < hallSeats.size())
+                html << "<td><b>T" << hallSeats[i+j].table << "</b></td>";
+            else
+                html << "<td></td>";
+        }
+        html << "</tr>";
+
+        html << "<tr>";
+        for(int j=0; j<cols; j++) {
+            if(i+j < hallSeats.size())
+                html << "<td>" << hallSeats[i+j].dept << "</td>";
+            else
+                html << "<td></td>";
+        }
+        html << "</tr>";
+
+        html << "<tr>";
+        for(int j=0; j<cols; j++) {
+            if(i+j < hallSeats.size())
+                html << "<td>" << hallSeats[i+j].reg << "</td>";
+            else
+                html << "<td></td>";
+        }
+        html << "</tr>";
+    }
+
+    html << "</table><br><hr><br>";
+}
+
+int main() {
+
+    vector<string> students;
+    set<string> absent;
+
+    ifstream fin("students.txt");
+    string reg;
+
+    while(fin >> reg) {
+        if(validReg(reg))
+            students.push_back(reg);
+    }
+    fin.close();
+
+    ifstream fin2("absent.txt");
+    while(fin2 >> reg) {
+        absent.insert(reg);
+    }
+    fin2.close();
+
+    vector<string> present;
+    for(string s:students) {
+        if(absent.find(s)==absent.end())
+            present.push_back(s);
+    }
+
+    map<string, vector<string>> dept;
+    for(string s:present)
+        dept[getDept(s)].push_back(s);
+
+    vector<Seat> allSeats;
+    int tableNo = 1;
+
+    vector<string> keys;
+    for(auto &p:dept)
+        if(!p.second.empty())
+            keys.push_back(p.first);
+
+    int i = 0;
+    while(true) {
+        bool added = false;
+
+        for(int k=0; k<keys.size(); k++) {
+            string d = keys[(i+k)%keys.size()];
+            if(!dept[d].empty()) {
+
+                allSeats.push_back({tableNo++, dept[d].back(), d});
+                dept[d].pop_back();
+                added = true;
+            }
+        }
+
+        if(!added) break;
+        i++;
+    }
+
+    ofstream html("seating.html");
+    html << "<html><body style='font-family:Arial;'>";
+
+    int hallNo = 1;
+    int index = 0;
+
+    while(index < allSeats.size()) {
+
+        vector<Seat> hallSeats;
+
+        for(int t=0; t<25 && index < allSeats.size(); t++) {
+            hallSeats.push_back({t+1, allSeats[index].reg, allSeats[index].dept});
+            index++;
+        }
+
+        printHallHTML(hallSeats, hallNo, html);
+        hallNo++;
+    }
+
+    html << "</body></html>";
+    html.close();
+
+    cout << "Seating generated successfully.\n";
+    cout << "Open 'seating.html' in browser and print.\n";
+
+    return 0;
+}In this world full of changes.txt
